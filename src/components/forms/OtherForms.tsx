@@ -102,8 +102,8 @@ export function BSIForm({ data, onChange }: { data: PatientRecord; onChange: Upd
   const le2       = positive && data.bsi_org_count === "le2";
   const isPathogen = le2 && data.bsi_org_type === "pathogen";
   const isFlora    = le2 && data.bsi_org_type === "flora";
-  // 10.3.4.3 reveals when: เชื้อก่อโรคจาก peripheral หรือ normal flora
-  const showConfirm = (isPathogen && data.bsi_pathogen_source === "peripheral") || isFlora;
+  // 10.3.4.3 ยืนยันการพบเชื้อ — ใช้เฉพาะ normal flora (pathogen ยืนยันได้ทันที)
+  const showConfirm = isFlora;
 
   // 10.3.5 อาการ: อายุ < 1 ปี แสดงเฉพาะข้อ 1,4,5,6; อื่นๆ แสดงทุกข้อ
   const ageUnder1 = typeof data.age === "number" && data.age < 1;

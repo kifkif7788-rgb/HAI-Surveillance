@@ -92,9 +92,8 @@ export function evaluate(p: PatientRecord): RuleResult[] {
         noneReason = "พบเชื้อมากกว่า 2 ชนิด (ปนเปื้อน)";
       } else if (p.bsi_org_count === "le2") {
         if (p.bsi_org_type === "pathogen") {
-          // เชื้อก่อโรคจาก central line → ยืนยันได้ทันที; จาก peripheral → ต้องพบซ้ำ
-          if (p.bsi_pathogen_source === "central") organismConfirmed = true;
-          else if (p.bsi_pathogen_source === "peripheral") { organismConfirmed = confirmedRepeat; if (!confirmedRepeat) noneReason = "พบเชื้อก่อโรค (peripheral) เพียงครั้งเดียว"; }
+          // เชื้อก่อโรค → ยืนยันได้ทันที (ไม่ต้องพบซ้ำ ไม่ว่า central หรือ peripheral)
+          organismConfirmed = true;
         } else if (p.bsi_org_type === "flora") {
           // normal flora ต้องพบซ้ำ ≥ 2 ครั้ง
           organismConfirmed = confirmedRepeat;
