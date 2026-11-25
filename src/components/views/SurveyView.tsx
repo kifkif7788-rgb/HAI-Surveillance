@@ -625,7 +625,7 @@ function SurveyForm({ currentUser }: { currentUser: { id: string; name: string; 
 }
 
 /* ── Admin Results View ── */
-const COLLECTION_START = new Date("2026-07-03T00:00:00+07:00").getTime(); // 3 ก.ค. 2569
+const COLLECTION_START = new Date("2026-07-23T00:00:00+07:00").getTime(); // 23 ก.ค. 2569
 
 function SurveyResults() {
   const allEntries = useSurveys();
@@ -643,7 +643,7 @@ function SurveyResults() {
     toast.success("ซิงค์ข้อมูลล่าสุดแล้ว");
   };
 
-  // กรองเฉพาะข้อมูลตั้งแต่ 3 ก.ค. 2569 เป็นต้นไป
+  // กรองเฉพาะข้อมูลตั้งแต่ 23 ก.ค. 2569 เป็นต้นไป
   const entries = allEntries.filter(
     (e) => new Date(e.submittedAt).getTime() >= COLLECTION_START
   );
@@ -700,7 +700,7 @@ function SurveyResults() {
           </button>
         </div>
         <div className="mb-4 text-xs text-muted-foreground bg-lemon/20 border border-lemon/40 rounded-xl px-3 py-2">
-          📅 แสดงข้อมูลตั้งแต่ <span className="font-semibold text-foreground">3 ก.ค. 2569</span> ถึงปัจจุบัน
+          📅 แสดงข้อมูลตั้งแต่ <span className="font-semibold text-foreground">23 ก.ค. 2569</span> ถึงปัจจุบัน
           {allEntries.length !== entries.length && (
             <span className="ml-2 text-muted-foreground">(ซ่อน {allEntries.length - entries.length} รายการก่อนหน้า)</span>
           )}
