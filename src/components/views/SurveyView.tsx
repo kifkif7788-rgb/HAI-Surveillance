@@ -627,6 +627,13 @@ function SurveyForm({ currentUser }: { currentUser: { id: string; name: string; 
 /* ── Admin Results View ── */
 const COLLECTION_START = new Date("2026-07-23T00:00:00+07:00").getTime(); // 23 ก.ค. 2569
 
+// วันที่ (เวลาไทย) ที่ไม่นำคำตอบมานับ
+const EXCLUDED_DATES = ["2026-07-31"]; // 31 ก.ค. 2569
+
+function thaiDateKey(iso: string) {
+  return new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
 function SurveyResults() {
   const allEntries = useSurveys();
   const [page, setPage]       = useState(1);
@@ -643,9 +650,11 @@ function SurveyResults() {
     toast.success("ซิงค์ข้อมูลล่าสุดแล้ว");
   };
 
-  // กรองเฉพาะข้อมูลตั้งแต่ 23 ก.ค. 2569 เป็นต้นไป
+  // กรองเฉพาะข้อมูลตั้งแต่ 23 ก.ค. 2569 เป็นต้นไป และไม่นับวันที่ใน EXCLUDED_DATES
   const entries = allEntries.filter(
-    (e) => new Date(e.submittedAt).getTime() >= COLLECTION_START
+    (e) =>
+      new Date(e.submittedAt).getTime() >= COLLECTION_START &&
+      !EXCLUDED_DATES.includes(thaiDateKey(e.submittedAt))
   );
 
   const sorted = [...entries].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
@@ -698,12 +707,6 @@ function SurveyResults() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-border bg-white/80 text-muted-foreground hover:bg-muted/50 transition-all disabled:opacity-50">
             {syncing ? "⏳ กำลังซิงค์..." : "🔄 รีเฟรชข้อมูล"}
           </button>
-        </div>
-        <div className="mb-4 text-xs text-muted-foreground bg-lemon/20 border border-lemon/40 rounded-xl px-3 py-2">
-          📅 แสดงข้อมูลตั้งแต่ <span className="font-semibold text-foreground">23 ก.ค. 2569</span> ถึงปัจจุบัน
-          {allEntries.length !== entries.length && (
-            <span className="ml-2 text-muted-foreground">(ซ่อน {allEntries.length - entries.length} รายการก่อนหน้า)</span>
-          )}
         </div>
 
         {entries.length === 0 && (
