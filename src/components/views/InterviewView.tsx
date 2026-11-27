@@ -469,12 +469,6 @@ function InterviewForm({ currentUser }: Props) {
 }
 
 /* ════════════════════════════════ ADMIN RESULTS ════════════════════════════════ */
-const TH_MONTHS = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
-function fmtDate(iso: string) {
-  const d = new Date(iso);
-  return `${d.getDate()} ${TH_MONTHS[d.getMonth()]} ${d.getFullYear() + 543} ${d.getHours().toString().padStart(2,"0")}:${d.getMinutes().toString().padStart(2,"0")}`;
-}
-
 const COLLECTION_START = new Date("2026-07-03T00:00:00+07:00").getTime(); // 3 ก.ค. 2569
 
 function InterviewResults() {
@@ -495,6 +489,13 @@ function InterviewResults() {
   // กรองเฉพาะข้อมูลตั้งแต่ 3 ก.ค. 2569 เป็นต้นไป
   const sessions = allSessions.filter(
     (s) => new Date(s.submittedAt).getTime() >= COLLECTION_START
+  );
+
+  // ปกปิดตัวตนผู้ให้ข้อมูล: แทนชื่อด้วยรหัส I1, I2, … เรียงตามลำดับการสัมภาษณ์
+  const codes = new Map(
+    [...sessions]
+      .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
+      .map((s, i) => [s.id, `I${i + 1}`] as const)
   );
 
   return (
@@ -535,21 +536,19 @@ function InterviewResults() {
         </button>
       </div>
 
-      {sub === "summary" ? <QuestionSummary sessions={sessions} /> : <SessionList sessions={sessions} />}
+      {sub === "summary" ? <QuestionSummary sessions={sessions} codes={codes} /> : <SessionList sessions={sessions} codes={codes} />}
     </div>
   );
 }
 
 /* ── Summary by question ── */
 interface AnswerRow {
-  userName: string;
-  userRole: string;
-  submittedAt: string;
+  code: string;
   note: string;
   audioBase64?: string;
 }
 
-function QuestionSummary({ sessions }: { sessions: InterviewSession[] }) {
+function QuestionSummary({ sessions, codes }: { sessions: InterviewSession[]; codes: Map<string, string> }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
 
   if (sessions.length === 0) {
@@ -563,9 +562,7 @@ function QuestionSummary({ sessions }: { sessions: InterviewSession[] }) {
       const k = makeKey(a.si, a.qi);
       if (!map.has(k)) map.set(k, []);
       map.get(k)!.push({
-        userName: session.userName,
-        userRole: session.userRole,
-        submittedAt: session.submittedAt,
+        code: codes.get(session.id) ?? "",
         note: a.note,
         audioBase64: a.audioBase64,
       });
@@ -632,7 +629,7 @@ function QuestionSummary({ sessions }: { sessions: InterviewSession[] }) {
                         {rows.map((r, ri) => (
                           <div key={ri} className="px-4 py-3 space-y-2">
                             <p className="text-xs font-semibold text-muted-foreground">
-                              {r.userName} · {r.userRole} · {fmtDate(r.submittedAt)}
+                              {r.code}
                             </p>
                             {r.audioBase64 && (
                               <audio src={r.audioBase64} controls className="h-8 w-full max-w-xs" />
@@ -661,8 +658,8 @@ function QuestionSummary({ sessions }: { sessions: InterviewSession[] }) {
 }
 
 /* ── Session list (per person) ── */
-function SessionList({ sessions }: { sessions: InterviewSession[] }) {
-  const sorted = [...sessions].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+function SessionList({ sessions, codes }: { sessions: InterviewSession[]; codes: Map<string, string> }) {
+  const sorted = [...sessions].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)); // I1, I2, …
   const [open, setOpen] = useState<string | null>(null);
 
   return (
@@ -674,6 +671,7 @@ function SessionList({ sessions }: { sessions: InterviewSession[] }) {
         <SessionCard
           key={session.id}
           session={session}
+          code={codes.get(session.id) ?? ""}
           expanded={open === session.id}
           onToggle={() => setOpen(open === session.id ? null : session.id)}
         />
@@ -683,8 +681,8 @@ function SessionList({ sessions }: { sessions: InterviewSession[] }) {
 }
 
 function SessionCard({
-  session, expanded, onToggle,
-}: { session: InterviewSession; expanded: boolean; onToggle: () => void }) {
+  session, code, expanded, onToggle,
+}: { session: InterviewSession; code: string; expanded: boolean; onToggle: () => void }) {
   const withNotes = session.answers.filter((a) => a.note.trim()).length;
   const withAudio = session.totalRecorded;
 
@@ -695,12 +693,11 @@ function SessionCard({
         onClick={onToggle}
         className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/30 transition-all">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-lavender/30 grid place-items-center text-sm font-bold text-lavender-foreground shrink-0">
-            {session.userName.charAt(0)}
+          <div className="w-8 h-8 rounded-full bg-lavender/30 grid place-items-center text-xs font-bold text-lavender-foreground shrink-0">
+            {code}
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold truncate">{session.userName}</p>
-            <p className="text-xs text-muted-foreground">{session.userRole} · {fmtDate(session.submittedAt)}</p>
+            <p className="text-sm font-semibold truncate">ผู้ให้ข้อมูล {code}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
