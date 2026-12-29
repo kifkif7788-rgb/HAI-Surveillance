@@ -25,6 +25,14 @@ export function categorize(result?: string): string {
   return "NONE";
 }
 
+/**
+ * ผลสรุปตามเกณฑ์ปัจจุบัน (ประเมินใหม่จากข้อมูลที่กรอก) — ใช้แทน r.result ที่บันทึกไว้ตอนกรอก
+ * เพื่อให้ Dashboard/รายงานใช้เกณฑ์ล่าสุดเสมอ
+ */
+export function currentResult(r: PatientRecord): string | undefined {
+  return evaluate(r)[0]?.label ?? r.result;
+}
+
 /** Hospital-acquired infection categories (excludes community CI and NONE). */
 const HAI_KEYS = new Set(["VAP", "HAP", "GI", "UTI", "CLABSI", "BSI", "2'BSI", "CAUTI", "SSI"]);
 
@@ -73,7 +81,7 @@ export function computeMonthlyRates(records: PatientRecord[], stats: MonthlyStat
   records.forEach((r) => {
     const ym = (r.doeDate || r.createdAt || "").slice(0, 7);
     if (!ym) return;
-    const cat = categorize(r.result);
+    const cat = categorize(currentResult(r));
     if (HAI_KEYS.has(cat)) haiByMonth.set(ym, (haiByMonth.get(ym) ?? 0) + 1);
     if (cat === "VAP" || cat === "CLABSI" || cat === "CAUTI") {
       const m = catByMonth.get(ym) ?? { VAP: 0, CLABSI: 0, CAUTI: 0 };
@@ -132,7 +140,7 @@ export interface SSIMonth { month: string; ssi: number; wounds: number; ratePct:
 export function computeSSIRates(records: PatientRecord[], orStats: ORMonthlyStat[]): SSIMonth[] {
   const ssiByMonth = new Map<string, number>();
   records.forEach((r) => {
-    if (categorize(r.result) !== "SSI") return;
+    if (categorize(currentResult(r)) !== "SSI") return;
     const ym = (r.doeDate || r.createdAt || "").slice(0, 7);
     if (ym) ssiByMonth.set(ym, (ssiByMonth.get(ym) ?? 0) + 1);
   });

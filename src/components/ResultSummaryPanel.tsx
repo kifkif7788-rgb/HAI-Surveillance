@@ -1,5 +1,5 @@
 import { type PatientRecord } from "@/lib/hai-types";
-import { daysBetween, evaluate, type RuleResult } from "@/lib/rule-engine";
+import { hospitalDay, isHAIDay, isCIDay, evaluate, type RuleResult } from "@/lib/rule-engine";
 import { cn } from "@/lib/utils";
 import { BundleButton } from "@/components/BundleModal";
 
@@ -11,7 +11,7 @@ const CRITERIA: Record<string, { ref: string; groups: { label: string; color: st
       {
         label: "HAI / VAP", color: "pink",
         items: [
-          "จำนวนวันในข้อ 8. ลบ ข้อ 7. > 2 วัน",
+          "วันนอนโรงพยาบาล > 2 (นับวัน Admit เป็นวันที่ 1)",
           "ข้อ 10.1.1 ว่าใส่ท่อช่วยหายใจ",
           "ข้อ 10.1.2 มีข้อ 1-3 อย่างน้อย 1 ข้อ",
           "ข้อ 10.1.4 ผู้ป่วยทั่วไป มีข้อ 1-17 อย่างน้อย 1 ข้อ, ผู้ป่วยอายุ < 1 ปี และ > 1-12 ปี มีข้อ 1-17 อย่างน้อย 3 ข้อ",
@@ -20,7 +20,7 @@ const CRITERIA: Record<string, { ref: string; groups: { label: string; color: st
       {
         label: "HAI / HAP", color: "sky",
         items: [
-          "จำนวนวันในข้อ 8. ลบ ข้อ 7. > 2 วัน",
+          "วันนอนโรงพยาบาล > 2 (นับวัน Admit เป็นวันที่ 1)",
           "ข้อ 10.1.1 ไม่ได้ใส่ท่อช่วยหายใจ",
           "ข้อ 10.1.2 มีข้อ 1-3 อย่างน้อย 1 ข้อ",
           "ข้อ 10.1.4 ผู้ป่วยทั่วไป มีข้อ 1-17 อย่างน้อย 1 ข้อ, ผู้ป่วยอายุ < 1 ปี และ > 1-12 ปี มีข้อ 1-17 อย่างน้อย 3 ข้อ",
@@ -29,7 +29,7 @@ const CRITERIA: Record<string, { ref: string; groups: { label: string; color: st
       {
         label: "CI / CAP", color: "mint",
         items: [
-          "จำนวนวันในข้อ 8. ลบ ข้อ 7. ≤ 2 วัน",
+          "วันนอนโรงพยาบาล ≤ 2 (นับวัน Admit เป็นวันที่ 1)",
           "ข้อ 10.1.4 ผู้ป่วยทั่วไป มีข้อ 1-17 อย่างน้อย 1 ข้อ, ผู้ป่วยอายุ < 1 ปี และ > 1-12 ปี มีข้อ 1-17 อย่างน้อย 3 ข้อ",
         ],
       },
@@ -45,7 +45,7 @@ const CRITERIA: Record<string, { ref: string; groups: { label: string; color: st
       {
         label: "HAI / CAUTI", color: "pink",
         items: [
-          "จำนวนวันในข้อ 8. ลบ ข้อ 7. > 2 วัน",
+          "วันนอนโรงพยาบาล > 2 (นับวัน Admit เป็นวันที่ 1)",
           "ใส่สายสวนปัสสาวะ + ผล urine C/S บวก",
           "มีอาการอย่างน้อย 1 ข้อ",
         ],
@@ -53,7 +53,7 @@ const CRITERIA: Record<string, { ref: string; groups: { label: string; color: st
       {
         label: "HAI / UTI", color: "sky",
         items: [
-          "จำนวนวันในข้อ 8. ลบ ข้อ 7. > 2 วัน",
+          "วันนอนโรงพยาบาล > 2 (นับวัน Admit เป็นวันที่ 1)",
           "ไม่ใส่สายสวน + ผล urine C/S บวก",
           "มีอาการอย่างน้อย 1 ข้อ",
         ],
@@ -61,7 +61,7 @@ const CRITERIA: Record<string, { ref: string; groups: { label: string; color: st
       {
         label: "CI / UTI", color: "mint",
         items: [
-          "จำนวนวันในข้อ 8. ลบ ข้อ 7. ≤ 2 วัน",
+          "วันนอนโรงพยาบาล ≤ 2 (นับวัน Admit เป็นวันที่ 1)",
           "ผล urine C/S บวก + มีอาการ",
         ],
       },
@@ -72,15 +72,15 @@ const CRITERIA: Record<string, { ref: string; groups: { label: string; color: st
     groups: [
       {
         label: "HAI / CLABSI", color: "pink",
-        items: ["จำนวนวันในข้อ 8. ลบ ข้อ 7. > 2 วัน", "มี central line + H/C บวก + มีอาการ"],
+        items: ["วันนอนโรงพยาบาล > 2 (นับวัน Admit เป็นวันที่ 1)", "มี central line + H/C บวก + มีอาการ"],
       },
       {
         label: "HAI / BSI", color: "sky",
-        items: ["จำนวนวันในข้อ 8. ลบ ข้อ 7. > 2 วัน", "H/C บวก + มีอาการ"],
+        items: ["วันนอนโรงพยาบาล > 2 (นับวัน Admit เป็นวันที่ 1)", "H/C บวก + มีอาการ"],
       },
       {
         label: "CI / BSI", color: "mint",
-        items: ["จำนวนวันในข้อ 8. ลบ ข้อ 7. ≤ 2 วัน", "H/C บวก + มีอาการ"],
+        items: ["วันนอนโรงพยาบาล ≤ 2 (นับวัน Admit เป็นวันที่ 1)", "H/C บวก + มีอาการ"],
       },
     ],
   },
@@ -98,11 +98,11 @@ const CRITERIA: Record<string, { ref: string; groups: { label: string; color: st
     groups: [
       {
         label: "HAI / GI", color: "pink",
-        items: ["จำนวนวันในข้อ 8. ลบ ข้อ 7. > 2 วัน", "มีอาการระบบทางเดินอาหาร", "ไม่ได้วินิจฉัย appendicitis"],
+        items: ["วันนอนโรงพยาบาล > 2 (นับวัน Admit เป็นวันที่ 1)", "มีอาการระบบทางเดินอาหาร", "ไม่ได้วินิจฉัย appendicitis"],
       },
       {
         label: "CI / GI", color: "mint",
-        items: ["จำนวนวันในข้อ 8. ลบ ข้อ 7. ≤ 2 วัน", "มีอาการระบบทางเดินอาหาร"],
+        items: ["วันนอนโรงพยาบาล ≤ 2 (นับวัน Admit เป็นวันที่ 1)", "มีอาการระบบทางเดินอาหาร"],
       },
     ],
   },
@@ -124,11 +124,11 @@ const TONE_STYLE: Record<RuleResult["tone"], string> = {
 };
 
 export function ResultSummaryPanel({ data }: { data: PatientRecord }) {
-  const diff = daysBetween(data.admitDate, data.doeDate);
+  const day = hospitalDay(data.admitDate, data.doeDate);
   const results = evaluate(data);
-  const isHAI = diff !== null && diff > 2;
-  const isCI = diff !== null && diff <= 2;
-  const hasDate = diff !== null;
+  const isHAI = isHAIDay(day);
+  const isCI = isCIDay(day);
+  const hasDate = day !== null;
 
   // First selected site for criteria display
   const firstSite = data.sites[0];
@@ -156,12 +156,12 @@ export function ResultSummaryPanel({ data }: { data: PatientRecord }) {
             <span className="text-3xl shrink-0">🏥</span>
             <div className="flex-1 min-w-0">
               <div className="text-xs font-bold leading-snug">ผู้ป่วยมีการติดเชื้อในโรงพยาบาล (HAI)</div>
-              <div className="text-[10px] text-muted-foreground mt-0.5">เมื่อ จำนวนวันในข้อ 8. ลบ ข้อ 7.</div>
+              <div className="text-[10px] text-muted-foreground mt-0.5">เมื่อ นับวัน Admit เป็นวันที่ 1</div>
             </div>
             <span className={cn(
               "shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap",
               isHAI ? "bg-orange-soft text-orange-soft-foreground" : "bg-muted text-muted-foreground"
-            )}>&gt; 2 วัน</span>
+            )}>วันที่ &gt; 2</span>
           </div>
 
           {/* CI card */}
@@ -172,18 +172,18 @@ export function ResultSummaryPanel({ data }: { data: PatientRecord }) {
             <span className="text-3xl shrink-0">🏡</span>
             <div className="flex-1 min-w-0">
               <div className="text-xs font-bold leading-snug">ผู้ป่วยมีการติดเชื้อในชุมชน (CI)</div>
-              <div className="text-[10px] text-muted-foreground mt-0.5">เมื่อ จำนวนวันในข้อ 8. ลบ ข้อ 7.</div>
+              <div className="text-[10px] text-muted-foreground mt-0.5">เมื่อ นับวัน Admit เป็นวันที่ 1</div>
             </div>
             <span className={cn(
               "shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap",
               isCI ? "bg-mint text-mint-foreground" : "bg-muted text-muted-foreground"
-            )}>{"≤ 2 วัน"}</span>
+            )}>{"วันที่ ≤ 2"}</span>
           </div>
 
           {/* Days display */}
           {hasDate && (
             <div className="text-center text-xs text-muted-foreground">
-              DOE − Admit = <span className="font-bold text-primary">{diff} วัน</span>
+              DOE = <span className="font-bold text-primary">วันที่ {day} ของการนอนโรงพยาบาล</span>
             </div>
           )}
         </div>
@@ -242,8 +242,8 @@ export function ResultSummaryPanel({ data }: { data: PatientRecord }) {
         <div className="card-soft p-4 text-xs">
           <div className="font-bold text-primary mb-2">📚 เกณฑ์การสรุปผล</div>
           <ul className="space-y-1 text-muted-foreground list-disc pl-4">
-            <li>HAI: DOE − Admit &gt; 2 วัน</li>
-            <li>CI: DOE − Admit ≤ 2 วัน</li>
+            <li>HAI: วันนอนโรงพยาบาล &gt; 2 (นับวัน Admit เป็นวันที่ 1)</li>
+            <li>CI: วันนอนโรงพยาบาล ≤ 2 (นับวัน Admit เป็นวันที่ 1)</li>
             <li>VAP: HAI + ใส่ท่อช่วยหายใจ + X-ray + อาการ</li>
             <li>HAP: HAI + ไม่ใส่ท่อ + X-ray + อาการ</li>
             <li>CAP: CI + X-ray + อาการ</li>

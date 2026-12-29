@@ -11,7 +11,7 @@ import { supabaseReady } from "@/lib/supabase";
 import { updateUser } from "@/lib/auth-store";
 import { useRecords } from "@/lib/hai-store";
 import { useORStats, type ORMonthlyStat } from "@/lib/or-store";
-import { categorize, categorizeAll, computeMonthlyRates, overallRate, deviceSummary, computeSSIRates, overallSSIRate } from "@/lib/hai-stats";
+import { categorize, categorizeAll, currentResult, computeMonthlyRates, overallRate, deviceSummary, computeSSIRates, overallSSIRate } from "@/lib/hai-stats";
 import { evaluate } from "@/lib/rule-engine";
 import { PatientDetailDialog } from "@/components/PatientDetailDialog";
 import { formatDateThai } from "@/components/ui/ThaiDatePicker";
@@ -326,9 +326,9 @@ export const HAI_COLS: { key: string; label: string }[] = [
 
 // แปลง record + site → HAI type key
 export function recordSiteToHaiType(r: PatientRecord, site: string): string {
-  if (site === "10.1") return r.result?.includes("VAP") ? "VAP" : "HAP";
+  if (site === "10.1") return currentResult(r)?.includes("VAP") ? "VAP" : "HAP";
   if (site === "10.2") return "UTI";
-  if (site === "10.3") return r.result?.includes("2'BSI") ? "2'BSI" : "BSI";
+  if (site === "10.3") return currentResult(r)?.includes("2'BSI") ? "2'BSI" : "BSI";
   if (site === "10.4") return "SSI";
   if (site === "10.5") return "GI";
   return site;
@@ -337,7 +337,7 @@ export function recordSiteToHaiType(r: PatientRecord, site: string): string {
 function NiAmrWorksheetSection({ records }: { records: PatientRecord[] }) {
   // กรองเฉพาะ HAI + มี organism
   const haiWithOrg = records.filter(
-    (r) => (r.result ?? "").includes("HAI") && r.organismsBySite && Object.keys(r.organismsBySite).length > 0,
+    (r) => (currentResult(r) ?? "").includes("HAI") && r.organismsBySite && Object.keys(r.organismsBySite).length > 0,
   );
 
   // สร้าง map: organism → { haiType → { count, mdro[] } }
@@ -451,7 +451,7 @@ function BsiAmrMortalitySection({ records, stats }: { records: PatientRecord[]; 
   // กรองเฉพาะ BSI HAI + มี MDRO ที่ site 10.3
   const bsiAmrRecords = records.filter(
     (r) =>
-      (r.result ?? "").includes("HAI") &&
+      (currentResult(r) ?? "").includes("HAI") &&
       r.sites?.includes("10.3") &&
       (r.mdroBySite?.["10.3"]?.filter(Boolean).length ?? 0) > 0,
   );
@@ -965,7 +965,7 @@ function CategoryListDialog({
                 </div>
               </div>
               <span className="shrink-0 text-xs font-semibold px-2 py-1 rounded-full bg-mint/50 text-mint-foreground">
-                {r.result ?? "—"}
+                {currentResult(r) ?? "—"}
               </span>
             </button>
           ))}

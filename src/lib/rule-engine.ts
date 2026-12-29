@@ -15,6 +15,20 @@ export function daysBetween(a?: string, b?: string): number | null {
   return Math.round((d2 - d1) / 86400000);
 }
 
+/**
+ * วันที่ของการนอนโรงพยาบาล ณ วัน DOE โดยนับวัน Admit เป็นวันที่ 1
+ * hospitalDay = (DOE − Admit) + 1
+ */
+export function hospitalDay(admit?: string, doe?: string): number | null {
+  const d = daysBetween(admit, doe);
+  return d === null ? null : d + 1;
+}
+
+/** HAI: วันนอนโรงพยาบาล > 2 (เท่ากับ DOE − Admit ≥ 2) — ไม่ใช้กับ SSI */
+export const isHAIDay = (day: number | null) => day !== null && day > 2;
+/** CI: วันนอนโรงพยาบาล ≤ 2 (เท่ากับ DOE − Admit ≤ 1) */
+export const isCIDay = (day: number | null) => day !== null && day <= 2;
+
 function symptomMin(p: PatientRecord, list: number[] | undefined): { ok: boolean; req: number } {
   const age = typeof p.age === "number" ? p.age : 99;
   const req = age < 1 || (age >= 1 && age <= 12) ? 3 : 1;
@@ -23,9 +37,9 @@ function symptomMin(p: PatientRecord, list: number[] | undefined): { ok: boolean
 
 export function evaluate(p: PatientRecord): RuleResult[] {
   const results: RuleResult[] = [];
-  const diff = daysBetween(p.admitDate, p.doeDate);
-  const isHAI = diff !== null && diff > 2;
-  const isCI = diff !== null && diff <= 2;
+  const day = hospitalDay(p.admitDate, p.doeDate);
+  const isHAI = isHAIDay(day);
+  const isCI = isCIDay(day);
 
   // 10.1 Respiratory
   if (p.sites.includes("10.1")) {

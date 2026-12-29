@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import type { PatientRecord } from "@/lib/hai-types";
-import { daysBetween, evaluate, type RuleResult } from "@/lib/rule-engine";
+import { hospitalDay, isHAIDay, evaluate, type RuleResult } from "@/lib/rule-engine";
 import { formatDateThai } from "@/components/ui/ThaiDatePicker";
 import { cn } from "@/lib/utils";
 
@@ -19,9 +19,9 @@ interface Props {
 }
 
 export function EvaluationResultDialog({ open, onOpenChange, data, onSave }: Props) {
-  const diff = daysBetween(data.admitDate, data.doeDate);
+  const day = hospitalDay(data.admitDate, data.doeDate);
   const results = evaluate(data);
-  const isHAI = diff !== null && diff > 2;
+  const isHAI = isHAIDay(day);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,12 +46,12 @@ export function EvaluationResultDialog({ open, onOpenChange, data, onSave }: Pro
 
           <div className={cn("rounded-2xl p-3 border-2 text-center",
             isHAI ? "bg-pink/70 border-pink-foreground/30" :
-            diff !== null ? "bg-mint/70 border-mint-foreground/30" :
+            day !== null ? "bg-mint/70 border-mint-foreground/30" :
             "bg-muted border-border")}>
-            <div className="text-xs">🏥 DOE − Admit</div>
-            <div className="font-bold text-lg">{diff ?? "—"} วัน</div>
+            <div className="text-xs">🏥 DOE (นับวัน Admit เป็นวันที่ 1)</div>
+            <div className="font-bold text-lg">{day === null ? "—" : `วันที่ ${day} ของการนอนโรงพยาบาล`}</div>
             <div className="text-sm font-semibold mt-0.5">
-              {diff === null ? "—" : isHAI ? "ติดเชื้อในโรงพยาบาล (HAI)" : "ติดเชื้อในชุมชน (CI)"}
+              {day === null ? "—" : isHAI ? "ติดเชื้อในโรงพยาบาล (HAI)" : "ติดเชื้อในชุมชน (CI)"}
             </div>
           </div>
 

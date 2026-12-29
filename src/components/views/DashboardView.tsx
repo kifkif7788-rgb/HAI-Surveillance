@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useRecords } from "@/lib/hai-store";
 import { useMonthlyStats } from "@/lib/monthly-store";
-import { computeMonthlyRates, overallRate, categorize, isHAI } from "@/lib/hai-stats";
+import { computeMonthlyRates, overallRate, categorize, isHAI, currentResult } from "@/lib/hai-stats";
 import { evaluate } from "@/lib/rule-engine";
 import { PatientListDialog } from "@/components/PatientListDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -130,9 +130,9 @@ export function DashboardView() {
   // drill-down dialog
   const [list, setList] = useState<{ title: string; subtitle?: string; icon?: string; records: PatientRecord[] } | null>(null);
 
-  const haiRecords  = records.filter((r) => isHAI(r.result));
-  const ciRecords   = records.filter((r) => categorize(r.result) === "CI");
-  const noneRecords = records.filter((r) => categorize(r.result) === "NONE");
+  const haiRecords  = records.filter((r) => isHAI(currentResult(r)));
+  const ciRecords   = records.filter((r) => categorize(currentResult(r)) === "CI");
+  const noneRecords = records.filter((r) => categorize(currentResult(r)) === "NONE");
 
   const byWard: WardRow[] = useMemo(() => {
     const m = new Map<string, { HAI: number; CI: number; NONE: number; infections: number; patientDays: number }>();
@@ -551,7 +551,7 @@ export function DashboardView() {
 // ── สรุปเชื้อก่อโรคแยกตามประเภทการติดเชื้อ ────────────────────────────────
 function PathogenByTypeSection({ records }: { records: PatientRecord[] }) {
   const haiWithOrg = records.filter(
-    (r) => (r.result ?? "").includes("HAI") && r.organismsBySite && Object.keys(r.organismsBySite).length > 0,
+    (r) => (currentResult(r) ?? "").includes("HAI") && r.organismsBySite && Object.keys(r.organismsBySite).length > 0,
   );
 
   const [activeCol, setActiveCol] = useState(HAI_COLS[0].key);

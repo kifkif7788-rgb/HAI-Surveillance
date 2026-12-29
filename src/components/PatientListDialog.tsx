@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { PatientDetailDialog } from "@/components/PatientDetailDialog";
 import { formatDateThai } from "@/components/ui/ThaiDatePicker";
 import type { PatientRecord } from "@/lib/hai-types";
+import { currentResult } from "@/lib/hai-stats";
 
 /**
  * Shows a list of patient records (e.g. behind a dashboard number),
@@ -53,7 +54,7 @@ export function PatientListDialog({
                   </div>
                 </div>
                 <span className="shrink-0 text-xs font-semibold px-2 py-1 rounded-full bg-mint/50 text-mint-foreground">
-                  {r.result ?? "—"}
+                  {currentResult(r) ?? "—"}
                 </span>
               </button>
             ))}

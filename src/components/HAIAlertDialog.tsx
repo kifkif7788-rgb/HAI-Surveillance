@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import type { PatientRecord } from "@/lib/hai-types";
-import { daysBetween, type RuleResult } from "@/lib/rule-engine";
+import { hospitalDay, type RuleResult } from "@/lib/rule-engine";
 
 interface Props {
   open: boolean;
@@ -35,7 +35,7 @@ function playAlertSound() {
 
 /** Popup แจ้งเตือน HAI พร้อมเสียง */
 export function HAIAlertDialog({ open, onOpenChange, data, results, playSound = false }: Props) {
-  const diff = daysBetween(data.admitDate, data.doeDate);
+  const day = hospitalDay(data.admitDate, data.doeDate);
   const playedRef = useRef(false);
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export function HAIAlertDialog({ open, onOpenChange, data, results, playSound = 
           <div className="flex justify-between"><span className="text-muted-foreground">HN</span><span className="font-semibold">{data.hn || "—"}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">AN</span><span className="font-semibold">{data.an || "—"}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">หอผู้ป่วย</span><span className="font-semibold">{data.ward || "—"}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">DOE − Admit</span><span className="font-semibold text-pink-foreground">{diff ?? "—"} วัน (&gt; 2)</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">DOE</span><span className="font-semibold text-pink-foreground">{day === null ? "—" : `วันที่ ${day} ของการนอนโรงพยาบาล`}</span></div>
 
           <div className="pt-2 mt-2 border-t border-dashed border-border space-y-1.5">
             {results.map((r, i) => (

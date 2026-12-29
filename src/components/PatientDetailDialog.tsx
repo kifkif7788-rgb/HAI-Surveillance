@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SITES, ssiWindowDays, type PatientRecord } from "@/lib/hai-types";
-import { daysBetween, evaluate, type RuleResult } from "@/lib/rule-engine";
+import { hospitalDay, isHAIDay, evaluate, type RuleResult } from "@/lib/rule-engine";
 import { formatDateThai } from "@/components/ui/ThaiDatePicker";
 import { cn } from "@/lib/utils";
 import { BundleButton } from "@/components/BundleModal";
@@ -24,9 +24,10 @@ interface Props {
 export function PatientDetailDialog({ open, onOpenChange, record }: Props) {
   if (!record) return null;
   const r = record;
-  const diff    = daysBetween(r.admitDate, r.doeDate);
+  const day     = hospitalDay(r.admitDate, r.doeDate);
   const results = evaluate(r);
-  const isHAI   = diff !== null && diff > 2;
+  const isHAI   = isHAIDay(day);
+  const liveResult = results[0]?.label ?? r.result;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,9 +47,9 @@ export function PatientDetailDialog({ open, onOpenChange, record }: Props) {
                 HN {r.hn || "—"} · AN {r.an || "—"}
               </DialogDescription>
             </div>
-            {r.result && (
+            {liveResult && (
               <span className="ml-auto shrink-0 px-3 py-1 rounded-full bg-white text-primary text-xs font-bold shadow-sm border border-border/60">
-                {r.result}
+                {liveResult}
               </span>
             )}
           </div>
@@ -90,23 +91,24 @@ export function PatientDetailDialog({ open, onOpenChange, record }: Props) {
             )}
           </Section>
 
-          {/* DOE − Admit summary */}
+          {/* วันนอนโรงพยาบาล ณ DOE */}
           <div className={cn(
             "rounded-2xl px-4 py-3 border flex items-center gap-3",
             isHAI       ? "bg-pink/30 border-pink-foreground/30" :
-            diff !== null ? "bg-mint/30 border-mint-foreground/30" :
+            day !== null ? "bg-mint/30 border-mint-foreground/30" :
                           "bg-muted border-border"
           )}>
             <span className="text-2xl shrink-0">🏥</span>
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-semibold text-foreground/60">ระยะเวลา DOE − Admit</div>
+              <div className="text-xs font-semibold text-foreground/60">DOE (นับวัน Admit เป็นวันที่ 1)</div>
               <div className="text-sm font-bold text-foreground">
-                {diff === null ? "ยังไม่ระบุวันที่" : isHAI ? "ติดเชื้อในโรงพยาบาล (HAI)" : "ติดเชื้อในชุมชน (CI)"}
+                {day === null ? "ยังไม่ระบุวันที่" : isHAI ? "ติดเชื้อในโรงพยาบาล (HAI)" : "ติดเชื้อในชุมชน (CI)"}
               </div>
             </div>
             <div className="shrink-0 text-right">
-              <span className="text-2xl font-extrabold text-foreground tabular-nums">{diff ?? "—"}</span>
-              <span className="text-xs font-semibold text-foreground/60 ml-1">วัน</span>
+              <span className="text-xs font-semibold text-foreground/60 mr-1">วันที่</span>
+              <span className="text-2xl font-extrabold text-foreground tabular-nums">{day ?? "—"}</span>
+              <div className="text-[10px] font-semibold text-foreground/60">ของการนอนโรงพยาบาล</div>
             </div>
           </div>
 
