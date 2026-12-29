@@ -126,9 +126,29 @@ function mergeRecords(existing: PatientRecord, incoming: PatientRecord): Patient
   };
 }
 
+/**
+ * ช่องบังคับกรอกก่อนบันทึก (ช่องที่มี * ในแบบฟอร์ม + ตำแหน่งติดเชื้อ)
+ * คืนชื่อช่องที่ยังว่าง ตามลำดับในแบบฟอร์ม — ช่องที่มีแต่ช่องว่างนับว่าว่าง
+ */
+export function missingRequiredFields(r: PatientRecord): string[] {
+  const blank = (v: unknown) => typeof v !== "string" || v.trim() === "";
+  const missing: string[] = [];
+  if (blank(r.hn))        missing.push("HN");
+  if (blank(r.an))        missing.push("AN");
+  if (r.age === "" || r.age === null || r.age === undefined || Number.isNaN(r.age)) missing.push("อายุ");
+  if (!r.sex)             missing.push("เพศ");
+  if (blank(r.ward))      missing.push("หอผู้ป่วย");
+  if (blank(r.admitDate)) missing.push("วัน Admit");
+  if (blank(r.doeDate))   missing.push("วัน DOE");
+  if (!r.sites?.length)   missing.push("ตำแหน่งติดเชื้อ");
+  return missing;
+}
+
 /** Save a record. Merges only if same HN+AN+DOE (same infection event).
  *  Different DOE = new separate record for the same patient. */
 export function saveRecord(r: PatientRecord): { merged: boolean } {
+  const missing = missingRequiredFields(r);
+  if (missing.length) throw new Error("ข้อมูลไม่ครบ: " + missing.join(", "));
   const all = read();
   const sameIdx = all.findIndex((x) => x.id === r.id);
 

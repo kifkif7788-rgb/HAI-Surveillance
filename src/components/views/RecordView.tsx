@@ -9,7 +9,7 @@ import { ResultSummaryPanel } from "../ResultSummaryPanel";
 import { HAIAlertDialog } from "../HAIAlertDialog";
 import { EvaluationResultDialog } from "../EvaluationResultDialog";
 import { HeaderActionsContext } from "../AppLayout";
-import { emptyRecord, loadDraft, saveDraft, saveRecord, clearDraft, useRecords } from "@/lib/hai-store";
+import { emptyRecord, loadDraft, saveDraft, saveRecord, clearDraft, useRecords, missingRequiredFields } from "@/lib/hai-store";
 import { evaluate, type RuleResult } from "@/lib/rule-engine";
 import { categorize } from "@/lib/hai-stats";
 import { SITES, type PatientRecord } from "@/lib/hai-types";
@@ -89,8 +89,9 @@ export function RecordView() {
   const handlersRef = useRef({ onSave: () => {}, onEvaluate: () => {} });
 
   handlersRef.current.onSave = () => {
-    if (!data.hn || !data.an || !data.admitDate || !data.doeDate) {
-      toast.error("กรุณากรอก HN, AN, วัน Admit และ DOE");
+    const missing = missingRequiredFields(data);
+    if (missing.length) {
+      toast.error("บันทึกไม่ได้ — กรุณากรอก: " + missing.join(", "));
       return;
     }
     const results = evaluate(data);
@@ -108,10 +109,10 @@ export function RecordView() {
     // ไม่บังคับเชื้อก่อโรค: 10.1 (VAP/HAP), 10.4 SSI เมื่อแพทย์วินิจฉัย (ข้อ 5), 10.5 GI เมื่อผลเป็น NEC
     const ssiPhysicianDx = (data.ssi_symptoms ?? []).includes(5);
     const necResult = results.some((r) => r.label.includes("NEC"));
-    const missing = haiSites.filter((s) =>
+    const missingOrg = haiSites.filter((s) =>
       cleanedOrgs[s].length === 0 && s !== "10.1" && !(s === "10.4" && ssiPhysicianDx) && !(s === "10.5" && necResult));
-    if (missing.length) {
-      toast.error("ผลเป็น HAI — กรุณาบันทึกเชื้อก่อโรคของทุกตำแหน่ง: " + missing.map((s) => SITE_LABEL[s] ?? s).join(", "));
+    if (missingOrg.length) {
+      toast.error("ผลเป็น HAI — กรุณาบันทึกเชื้อก่อโรคของทุกตำแหน่ง: " + missingOrg.map((s) => SITE_LABEL[s] ?? s).join(", "));
       return;
     }
     const result  = results[0]?.label ?? "—";
@@ -133,12 +134,7 @@ export function RecordView() {
   };
 
   handlersRef.current.onEvaluate = () => {
-    const missing: string[] = [];
-    if (!data.hn)            missing.push("HN");
-    if (!data.an)            missing.push("AN");
-    if (!data.admitDate)     missing.push("วัน Admit");
-    if (!data.doeDate)       missing.push("วัน DOE");
-    if (!data.sites.length)  missing.push("ตำแหน่งติดเชื้อ (ข้อ 10)");
+    const missing = missingRequiredFields(data);
     if (missing.length) { toast.error("กรุณากรอก: " + missing.join(", ")); return; }
     setEvalOpen(true);
   };
