@@ -21,7 +21,7 @@ interface Props {
 export function EvaluationResultDialog({ open, onOpenChange, data, onSave }: Props) {
   const diff = daysBetween(data.admitDate, data.doeDate);
   const results = evaluate(data);
-  const isHAI = diff !== null && diff >= 3;
+  const isHAI = diff !== null && diff > 2;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

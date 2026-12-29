@@ -26,7 +26,7 @@ export function PatientDetailDialog({ open, onOpenChange, record }: Props) {
   const r = record;
   const diff    = daysBetween(r.admitDate, r.doeDate);
   const results = evaluate(r);
-  const isHAI   = diff !== null && diff >= 3;
+  const isHAI   = diff !== null && diff > 2;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

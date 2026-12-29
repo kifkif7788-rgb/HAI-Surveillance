@@ -24,8 +24,8 @@ function symptomMin(p: PatientRecord, list: number[] | undefined): { ok: boolean
 export function evaluate(p: PatientRecord): RuleResult[] {
   const results: RuleResult[] = [];
   const diff = daysBetween(p.admitDate, p.doeDate);
-  const isHAI = diff !== null && diff >= 3;
-  const isCI = diff !== null && diff < 3;
+  const isHAI = diff !== null && diff > 2;
+  const isCI = diff !== null && diff <= 2;
 
   // 10.1 Respiratory
   if (p.sites.includes("10.1")) {
